@@ -1,0 +1,8 @@
+plugins { id 'java-library' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+dependencies {
+    api platform('com.fasterxml.jackson:jackson-bom:2.22.4')
+    api 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.squareup.okhttp3:okhttp:3.4.2'
+    testImplementation 'junit:junit:4.13.2'
+}

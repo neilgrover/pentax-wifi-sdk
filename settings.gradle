@@ -1,0 +1,6 @@
+rootProject.name = 'pentax-wifi'
+dependencyResolutionManagement {
+    repositories { google(); mavenCentral() }
+}
+
+include ':client'
