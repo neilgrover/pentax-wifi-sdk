@@ -137,10 +137,15 @@ public final class PentaxCamera {
         if (value == null || value.isBlank())
             throw new IllegalArgumentException("Setting value is required");
         FormBody form = new FormBody.Builder().add(setting.key, value).build();
+        String encodedValue = form.encodedValue(0);
+        // Ricoh's text/plain settings endpoint expects a literal plus in signed EV tokens.
+        if (setting == Setting.EXPOSURE_COMPENSATION && value.matches("[+][0-9]+([.][0-9]+)?")) {
+            encodedValue = value;
+        }
         control(
                 "Camera setting",
                 "PUT",
-                form.encodedName(0) + "=" + form.encodedValue(0),
+                form.encodedName(0) + "=" + encodedValue,
                 "v1",
                 "params",
                 "camera");
