@@ -7,7 +7,8 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 public final class Main {
-    private static final String USAGE = """
+    private static final String USAGE =
+            """
             pentax-wifi [--url http://192.168.0.1] <command>
               info
               setting <key>
@@ -50,8 +51,12 @@ public final class Main {
             return;
         }
         String bind = System.getenv("PENTAX_LOCAL_ADDRESS");
-        PentaxCamera camera = new PentaxCamera(base, bind == null || bind.isBlank()
-                ? null : java.net.InetAddress.getByName(bind));
+        PentaxCamera camera =
+                new PentaxCamera(
+                        base,
+                        bind == null || bind.isBlank()
+                                ? null
+                                : java.net.InetAddress.getByName(bind));
         switch (args[0]) {
             case "info" -> {
                 require(args.length == 1);
@@ -71,7 +76,8 @@ public final class Main {
                 camera.set(key, args[2]);
                 String applied = camera.readSetting(key).current();
                 if (!args[2].equals(applied)) {
-                    throw new IOException("Camera reports " + applied + " after requesting " + args[2]);
+                    throw new IOException(
+                            "Camera reports " + applied + " after requesting " + args[2]);
                 }
                 System.out.println(applied);
             }
@@ -87,13 +93,16 @@ public final class Main {
             }
             case "preview" -> {
                 require(args.length == 2);
-                save(Path.of(args[1]), out -> {
-                    try (var live = camera.liveView()) {
-                        byte[] jpeg = live.nextFrame();
-                        if (jpeg == null) throw new IOException("Camera returned no live view frame");
-                        out.write(jpeg);
-                    }
-                });
+                save(
+                        Path.of(args[1]),
+                        out -> {
+                            try (var live = camera.liveView()) {
+                                byte[] jpeg = live.nextFrame();
+                                if (jpeg == null)
+                                    throw new IOException("Camera returned no live view frame");
+                                out.write(jpeg);
+                            }
+                        });
             }
             case "list" -> {
                 require(args.length == 2);
@@ -107,7 +116,9 @@ public final class Main {
                 require(args.length == 4 || args.length == 5);
                 String storage = args[1].equals("auto") ? null : args[1];
                 var photo = new PentaxCamera.Photo(storage, args[2], args[3]);
-                save(Path.of(args.length == 5 ? args[4] : args[3]), out -> camera.download(photo, out));
+                save(
+                        Path.of(args.length == 5 ? args[4] : args[3]),
+                        out -> camera.download(photo, out));
             }
             default -> throw new IllegalArgumentException("Unknown command " + args[0]);
         }
@@ -118,19 +129,26 @@ public final class Main {
     }
 
     private static void print(PentaxCamera.Photo photo) {
-        System.out.printf("%s\t%s\t%s%n", photo.storage() == null ? "auto" : photo.storage(),
-                photo.folder(), photo.filename());
+        System.out.printf(
+                "%s\t%s\t%s%n",
+                photo.storage() == null ? "auto" : photo.storage(),
+                photo.folder(),
+                photo.filename());
     }
 
     private static PentaxCamera.Setting setting(String key) {
-        return PentaxCamera.Setting.valueOf(key.toUpperCase(java.util.Locale.ROOT).replace('-', '_'));
+        return PentaxCamera.Setting.valueOf(
+                key.toUpperCase(java.util.Locale.ROOT).replace('-', '_'));
     }
 
-    private interface Write { void to(OutputStream out) throws IOException; }
+    private interface Write {
+        void to(OutputStream out) throws IOException;
+    }
 
     private static void save(Path requested, Write write) throws IOException {
         Path destination = requested.toAbsolutePath().normalize();
-        if (Files.exists(destination)) throw new IOException("Destination already exists: " + destination);
+        if (Files.exists(destination))
+            throw new IOException("Destination already exists: " + destination);
         Path partial = Files.createTempFile(destination.getParent(), ".pentax-", ".part");
         try {
             try (OutputStream out = Files.newOutputStream(partial)) {
@@ -143,4 +161,3 @@ public final class Main {
         }
     }
 }
-

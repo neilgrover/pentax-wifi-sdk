@@ -2,6 +2,7 @@ package pentax.wifi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import okhttp3.*;
 
 import java.io.BufferedInputStream;
@@ -23,15 +24,17 @@ public final class PentaxCamera {
 
     private static OkHttpClient.Builder clientBuilder() {
         return new OkHttpClient.Builder()
-            .proxy(Proxy.NO_PROXY)
-            .connectionPool(new ConnectionPool(0, 1, TimeUnit.SECONDS))
-            .retryOnConnectionFailure(false)
-            .followRedirects(false)
-            .connectTimeout(7, TimeUnit.SECONDS)
-            .readTimeout(25, TimeUnit.SECONDS);
+                .proxy(Proxy.NO_PROXY)
+                .connectionPool(new ConnectionPool(0, 1, TimeUnit.SECONDS))
+                .retryOnConnectionFailure(false)
+                .followRedirects(false)
+                .connectTimeout(7, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS);
     }
 
-    public PentaxCamera(String url) { this(url, null); }
+    public PentaxCamera(String url) {
+        this(url, null);
+    }
 
     public PentaxCamera(String url, java.net.InetAddress localAddress) {
         var builder = clientBuilder();
@@ -39,8 +42,12 @@ public final class PentaxCamera {
         client = builder.build();
         shutter = client.newBuilder().readTimeout(180, TimeUnit.SECONDS).build();
         base = HttpUrl.parse(url);
-        if (base == null || !base.username().isEmpty() || !base.password().isEmpty()
-                || !base.encodedPath().equals("/") || base.query() != null || base.fragment() != null) {
+        if (base == null
+                || !base.username().isEmpty()
+                || !base.password().isEmpty()
+                || !base.encodedPath().equals("/")
+                || base.query() != null
+                || base.fragment() != null) {
             throw new IllegalArgumentException("Use a camera base URL such as " + DEFAULT_URL);
         }
     }
@@ -53,9 +60,14 @@ public final class PentaxCamera {
             validateSegment(folder);
             validateSegment(filename);
         }
+
         private static void validateSegment(String value) {
-            if (value == null || value.isBlank() || value.equals(".") || value.equals("..")
-                    || value.contains("/") || value.contains("\\")
+            if (value == null
+                    || value.isBlank()
+                    || value.equals(".")
+                    || value.equals("..")
+                    || value.contains("/")
+                    || value.contains("\\")
                     || value.chars().anyMatch(Character::isISOControl)) {
                 throw new IllegalArgumentException("Invalid camera folder or file name");
             }
@@ -63,12 +75,17 @@ public final class PentaxCamera {
     }
 
     public static final class CaptureRejected extends IOException {
-        CaptureRejected(String message) { super(message); }
+        CaptureRejected(String message) {
+            super(message);
+        }
     }
 
     public static final class CaptureUnknown extends IOException {
         CaptureUnknown(Throwable cause) {
-            super("Capture outcome unknown. Check the camera before shooting again. " + cause.getMessage(), cause);
+            super(
+                    "Capture outcome unknown. Check the camera before shooting again. "
+                            + cause.getMessage(),
+                    cause);
         }
     }
 
@@ -78,12 +95,20 @@ public final class PentaxCamera {
 
     /** Camera setting keys accepted by the Wi-Fi API. */
     public enum Setting {
-        SHUTTER("tv"), APERTURE("av"), ISO("sv"), EXPOSURE_COMPENSATION("xv"),
-        WHITE_BALANCE("WBMode"), CUSTOM_IMAGE("effect"), DIGITAL_FILTER("filter"),
+        SHUTTER("tv"),
+        APERTURE("av"),
+        ISO("sv"),
+        EXPOSURE_COMPENSATION("xv"),
+        WHITE_BALANCE("WBMode"),
+        CUSTOM_IMAGE("effect"),
+        DIGITAL_FILTER("filter"),
         JPEG_QUALITY("stillSize");
 
         private final String key;
-        Setting(String key) { this.key = key; }
+
+        Setting(String key) {
+            this.key = key;
+        }
     }
 
     public record SettingValue(String current, List<String> choices) {}
@@ -98,7 +123,8 @@ public final class PentaxCamera {
                 if (value.isTextual() || value.isNumber()) choices.add(value.asText());
             }
         }
-        return new SettingValue(current.isTextual() || current.isNumber() ? current.asText() : null,
+        return new SettingValue(
+                current.isTextual() || current.isNumber() ? current.asText() : null,
                 List.copyOf(choices));
     }
 
@@ -108,10 +134,16 @@ public final class PentaxCamera {
 
     /** Send one setting write. Use readSetting to check the value the camera applied. */
     public void set(Setting setting, String value) throws IOException {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("Setting value is required");
+        if (value == null || value.isBlank())
+            throw new IllegalArgumentException("Setting value is required");
         FormBody form = new FormBody.Builder().add(setting.key, value).build();
-        control("Camera setting", "PUT", form.encodedName(0) + "=" + form.encodedValue(0),
-                "v1", "params", "camera");
+        control(
+                "Camera setting",
+                "PUT",
+                form.encodedName(0) + "=" + form.encodedValue(0),
+                "v1",
+                "params",
+                "camera");
     }
 
     public boolean focus() throws IOException {
@@ -121,7 +153,8 @@ public final class PentaxCamera {
     /** Coordinates are percentages of the live view frame from its top left. */
     public void focusAt(int x, int y) throws IOException {
         if (x < 0 || x > 100 || y < 0 || y > 100) {
-            throw new IllegalArgumentException("Focus coordinates must be percentages from 0 to 100");
+            throw new IllegalArgumentException(
+                    "Focus coordinates must be percentages from 0 to 100");
         }
         if (!focused(control("Autofocus", "POST", "pos=" + x + "," + y, "v1", "lens", "focus"))) {
             throw new IOException("Camera could not achieve focus at that position.");
@@ -139,9 +172,13 @@ public final class PentaxCamera {
         return response.path("focused").booleanValue();
     }
 
-    private JsonNode control(String operation, String method, String body, String... path) throws IOException {
-        Request request = new Request.Builder().url(endpoint(path).build())
-                .method(method, RequestBody.create(MediaType.parse("text/plain"), body)).build();
+    private JsonNode control(String operation, String method, String body, String... path)
+            throws IOException {
+        Request request =
+                new Request.Builder()
+                        .url(endpoint(path).build())
+                        .method(method, RequestBody.create(MediaType.parse("text/plain"), body))
+                        .build();
         try (Response response = client.newCall(request).execute()) {
             if (response.code() == 412) throw precondition(operation);
             JsonNode result = responseJson(response);
@@ -152,14 +189,17 @@ public final class PentaxCamera {
     }
 
     private static IOException precondition(String operation) {
-        return new IOException(operation.equals("Autofocus")
-                ? "Autofocus unavailable. Check the camera focus switch is set to AF (412)."
-                : operation + " unavailable in the current camera state (412).");
+        return new IOException(
+                operation.equals("Autofocus")
+                        ? "Autofocus unavailable. Check the camera focus switch is set to AF (412)."
+                        : operation + " unavailable in the current camera state (412).");
     }
 
     /** Create a live view stream. The first nextFrame call opens the HTTP connection. */
     public LiveView liveView() {
-        return new LiveView(client.newCall(new Request.Builder().url(endpoint("v1", "liveview").build()).build()));
+        return new LiveView(
+                client.newCall(
+                        new Request.Builder().url(endpoint("v1", "liveview").build()).build()));
     }
 
     /** Read on a worker thread. Another thread may call close to cancel a pending read. */
@@ -168,7 +208,9 @@ public final class PentaxCamera {
         private volatile Response response;
         private InputStream input;
 
-        private LiveView(Call call) { this.call = call; }
+        private LiveView(Call call) {
+            this.call = call;
+        }
 
         /** Return one complete JPEG, or null when the stream ends. */
         /** Deliver frames on the caller's worker thread until EOF, close, or an I/O error. */
@@ -216,14 +258,16 @@ public final class PentaxCamera {
             }
         }
 
-        @Override public void close() {
+        @Override
+        public void close() {
             call.cancel();
             Response opened = response;
             if (opened != null) opened.close();
         }
     }
 
-    public record CardStatus(String slot, boolean available, boolean writable, int shotsRemaining) {}
+    public record CardStatus(
+            String slot, boolean available, boolean writable, int shotsRemaining) {}
 
     public List<CardStatus> cards() throws IOException {
         return cards(info());
@@ -233,8 +277,12 @@ public final class PentaxCamera {
     public static List<CardStatus> cards(JsonNode properties) {
         List<CardStatus> cards = new ArrayList<>();
         for (JsonNode card : properties.path("storages")) {
-            cards.add(new CardStatus(card.path("name").asText(), card.path("available").asBoolean(),
-                    card.path("writable").asBoolean(), card.path("remain").asInt(-1)));
+            cards.add(
+                    new CardStatus(
+                            card.path("name").asText(),
+                            card.path("available").asBoolean(),
+                            card.path("writable").asBoolean(),
+                            card.path("remain").asInt(-1)));
         }
         return List.copyOf(cards);
     }
@@ -247,8 +295,11 @@ public final class PentaxCamera {
         if (!"sd1".equals(storage) && !"sd2".equals(storage)) {
             throw new IllegalArgumentException("Storage must be sd1 or sd2");
         }
-        return base.newBuilder().addPathSegment("v1").addPathSegment("photos")
-                .addQueryParameter("storage", storage).build();
+        return base.newBuilder()
+                .addPathSegment("v1")
+                .addPathSegment("photos")
+                .addQueryParameter("storage", storage)
+                .build();
     }
 
     /** Parse one slot's listing in camera order. The slot is part of each photo's identity. */
@@ -263,7 +314,8 @@ public final class PentaxCamera {
             if (files.isMissingNode() || files.isNull()) continue;
             if (!files.isArray()) throw new IOException("Invalid camera filename list");
             for (JsonNode file : files) {
-                if (!file.isTextual() || file.asText().isBlank()) throw new IOException("Invalid camera filename");
+                if (!file.isTextual() || file.asText().isBlank())
+                    throw new IOException("Invalid camera filename");
                 try {
                     photos.add(new Photo(storage, folder, file.textValue()));
                 } catch (IllegalArgumentException e) {
@@ -281,14 +333,21 @@ public final class PentaxCamera {
         return read(url.build());
     }
 
-    public enum CaptureState { CONFIRMED, NO_REPORTED_PHOTO, REJECTED, UNKNOWN, FAILED }
+    public enum CaptureState {
+        CONFIRMED,
+        NO_REPORTED_PHOTO,
+        REJECTED,
+        UNKNOWN,
+        FAILED
+    }
 
     /** The latest camera report is historical until compared with a pre-shot baseline. */
     public record CaptureStatus(CaptureState state, Photo photo) {}
 
     public CaptureStatus captureStatus() throws IOException {
         Photo photo = capturePhoto(read(endpoint("v1", "photos", "latest", "info").build()));
-        return new CaptureStatus(photo == null ? CaptureState.NO_REPORTED_PHOTO : CaptureState.CONFIRMED, photo);
+        return new CaptureStatus(
+                photo == null ? CaptureState.NO_REPORTED_PHOTO : CaptureState.CONFIRMED, photo);
     }
 
     public Photo latest() throws IOException {
@@ -297,19 +356,26 @@ public final class PentaxCamera {
 
     public interface Events {
         default void captureFinished(CaptureStatus status, IOException failure) {}
+
         default void liveViewFrame(byte[] jpeg) {}
+
         default void liveViewEnded(IOException failure) {}
     }
 
     /** Observe the outcome on the caller thread. This overload performs no extra reads. */
-    public Photo capture(boolean autofocus, Events events) throws IOException, InterruptedException {
+    public Photo capture(boolean autofocus, Events events)
+            throws IOException, InterruptedException {
         java.util.Objects.requireNonNull(events);
         Photo photo;
         try {
             photo = capture(autofocus);
         } catch (IOException failure) {
-            CaptureState state = failure instanceof CaptureRejected ? CaptureState.REJECTED
-                    : failure instanceof CaptureUnknown ? CaptureState.UNKNOWN : CaptureState.FAILED;
+            CaptureState state =
+                    failure instanceof CaptureRejected
+                            ? CaptureState.REJECTED
+                            : failure instanceof CaptureUnknown
+                                    ? CaptureState.UNKNOWN
+                                    : CaptureState.FAILED;
             notifyCapture(events, new CaptureStatus(state, null), failure);
             throw failure;
         }
@@ -330,30 +396,45 @@ public final class PentaxCamera {
             throws IOException, InterruptedException {
         java.util.Objects.requireNonNull(events);
         Thread.sleep(config.delayMs());
-        long exposureMs = config.shots() > 1
-                ? IntervalPlan.exposureMillis(readSetting(Setting.SHUTTER).current()) : 0;
+        long exposureMs =
+                config.shots() > 1
+                        ? IntervalPlan.exposureMillis(readSetting(Setting.SHUTTER).current())
+                        : 0;
         for (int shot = 0; shot < config.shots(); shot++) {
             long started = System.nanoTime();
             capture(autofocus, events);
             if (shot + 1 < config.shots()) {
                 long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
-                Thread.sleep(IntervalPlan.delayAfterConfirmation(config.gapMs(), exposureMs, elapsed));
+                Thread.sleep(
+                        IntervalPlan.delayAfterConfirmation(config.gapMs(), exposureMs, elapsed));
             }
         }
     }
 
     public Photo capture(boolean autofocus) throws IOException, InterruptedException {
         Photo before = latest();
-        Request request = new Request.Builder().url(endpoint("v1", "camera", "shoot").build())
-                .post(RequestBody.create(MediaType.parse("application/x-www-form-urlencoded"), autofocus ? "af=on" : ""))
-                .build();
+        Request request =
+                new Request.Builder()
+                        .url(endpoint("v1", "camera", "shoot").build())
+                        .post(
+                                RequestBody.create(
+                                        MediaType.parse("application/x-www-form-urlencoded"),
+                                        autofocus ? "af=on" : ""))
+                        .build();
         try {
             Photo receipt;
             try (Response response = shutter.newCall(request).execute()) {
-                if (isRejection(response.code())) throw new CaptureRejected("Camera rejected capture (HTTP " + response.code() + ")");
+                if (isRejection(response.code()))
+                    throw new CaptureRejected(
+                            "Camera rejected capture (HTTP " + response.code() + ")");
                 JsonNode result = responseJson(response);
                 int code = result.path("errCode").asInt(-1);
-                if (isRejection(code)) throw new CaptureRejected("Camera rejected capture (" + code + "): " + result.path("errMsg").asText());
+                if (isRejection(code))
+                    throw new CaptureRejected(
+                            "Camera rejected capture ("
+                                    + code
+                                    + "): "
+                                    + result.path("errMsg").asText());
                 requireSuccess(result);
                 receipt = capturePhoto(result);
             }
@@ -392,8 +473,12 @@ public final class PentaxCamera {
 
     /** Build a photo request for callers that manage their own transport and scheduling. */
     public static Request photoRequest(HttpUrl base, Photo photo, String size) {
-        HttpUrl.Builder url = base.newBuilder().addPathSegment("v1").addPathSegment("photos")
-                .addPathSegment(photo.folder()).addPathSegment(photo.filename());
+        HttpUrl.Builder url =
+                base.newBuilder()
+                        .addPathSegment("v1")
+                        .addPathSegment("photos")
+                        .addPathSegment(photo.folder())
+                        .addPathSegment(photo.filename());
         if (size != null) url.addQueryParameter("size", size);
         if (photo.storage() != null) url.addQueryParameter("storage", photo.storage());
         return new Request.Builder().url(url.build()).get().build();
@@ -402,7 +487,9 @@ public final class PentaxCamera {
     private void transfer(Photo photo, String size, OutputStream destination) throws IOException {
         try (Response response = client.newCall(photoRequest(base, photo, size)).execute()) {
             String type = response.header("Content-Type", "").toLowerCase(java.util.Locale.ROOT);
-            if (!response.isSuccessful() || response.body() == null || type.contains("json")
+            if (!response.isSuccessful()
+                    || response.body() == null
+                    || type.contains("json")
                     || type.startsWith("text/")) {
                 throw new IOException("Camera image unavailable (HTTP " + response.code() + ")");
             }
@@ -448,7 +535,11 @@ public final class PentaxCamera {
 
     private static void requireSuccess(JsonNode result) throws IOException {
         if (result.path("errCode").intValue() != 200) {
-            throw new IOException("Camera error " + result.path("errCode") + ": " + result.path("errMsg").asText());
+            throw new IOException(
+                    "Camera error "
+                            + result.path("errCode")
+                            + ": "
+                            + result.path("errMsg").asText());
         }
     }
 
@@ -458,7 +549,8 @@ public final class PentaxCamera {
         if (!captured.booleanValue()) return null;
         String folder = result.path("dir").textValue();
         String filename = result.path("file").textValue();
-        if (folder == null || folder.isBlank() || filename == null || filename.isBlank()) return null;
+        if (folder == null || folder.isBlank() || filename == null || filename.isBlank())
+            return null;
         return new Photo(null, folder, filename);
     }
 
@@ -466,6 +558,3 @@ public final class PentaxCamera {
         return status >= 400 && status < 500 && status != 408;
     }
 }
-
-
-

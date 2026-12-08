@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+
 import javax.net.SocketFactory;
 
 final class BoundSockets extends SocketFactory {
@@ -13,7 +14,8 @@ final class BoundSockets extends SocketFactory {
         this.address = address;
     }
 
-    @Override public Socket createSocket() throws IOException {
+    @Override
+    public Socket createSocket() throws IOException {
         Socket socket = new Socket();
         try {
             socket.bind(new InetSocketAddress(address, 0));
@@ -35,19 +37,25 @@ final class BoundSockets extends SocketFactory {
         }
     }
 
-    @Override public Socket createSocket(String host, int port) throws IOException {
+    @Override
+    public Socket createSocket(String host, int port) throws IOException {
         return connect(new InetSocketAddress(host, port));
     }
 
-    @Override public Socket createSocket(InetAddress host, int port) throws IOException {
+    @Override
+    public Socket createSocket(InetAddress host, int port) throws IOException {
         return connect(new InetSocketAddress(host, port));
     }
 
-    @Override public Socket createSocket(String host, int port, InetAddress local, int localPort) throws IOException {
+    @Override
+    public Socket createSocket(String host, int port, InetAddress local, int localPort)
+            throws IOException {
         throw new IOException("Use the configured camera network address");
     }
 
-    @Override public Socket createSocket(InetAddress host, int port, InetAddress local, int localPort) throws IOException {
+    @Override
+    public Socket createSocket(InetAddress host, int port, InetAddress local, int localPort)
+            throws IOException {
         throw new IOException("Use the configured camera network address");
     }
 }

@@ -1,13 +1,17 @@
 package pentax.wifi;
 
+import static org.junit.Assert.*;
+
 import org.junit.Test;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HexFormat;
-import static org.junit.Assert.*;
 
 public class LiveFramesTest {
-    @Test public void readsFramesAcrossMultipartHeadersAndIgnoresEmbeddedJpegMarkers() throws IOException {
+    @Test
+    public void readsFramesAcrossMultipartHeadersAndIgnoresEmbeddedJpegMarkers()
+            throws IOException {
         byte[] frame = HexFormat.of().parseHex("ffd8ffe10006ffd8ffd9ffda0002ff00ffd9");
         var wire = new java.io.ByteArrayOutputStream();
         wire.writeBytes("--boundary\r\nContent-Type: image/jpeg\r\n\r\n".getBytes());
@@ -20,7 +24,8 @@ public class LiveFramesTest {
         assertNull(LiveFrames.next(input));
     }
 
-    @Test public void rejectsTruncatedFrames() {
+    @Test
+    public void rejectsTruncatedFrames() {
         var input = new ByteArrayInputStream(HexFormat.of().parseHex("ffd8ffe1000600"));
         assertThrows(IOException.class, () -> LiveFrames.next(input));
     }

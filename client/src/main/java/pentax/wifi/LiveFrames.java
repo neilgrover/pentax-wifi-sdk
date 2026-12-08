@@ -25,14 +25,18 @@ final class LiveFrames {
         throw new IOException("Live view response did not contain a JPEG frame");
     }
 
-    private static byte[] readJpeg(InputStream input, ByteArrayOutputStream frame) throws IOException {
+    private static byte[] readJpeg(InputStream input, ByteArrayOutputStream frame)
+            throws IOException {
         int previous = 0;
         boolean scan = false;
         while (frame.size() < FRAME_LIMIT) {
             int value = read(input, frame);
             if (previous == 0xff) {
                 if (value == 0xd9) return frame.toByteArray();
-                if (value != 0xff && value != 0 && !(value >= 0xd0 && value <= 0xd7) && value != 1) {
+                if (value != 0xff
+                        && value != 0
+                        && !(value >= 0xd0 && value <= 0xd7)
+                        && value != 1) {
                     if (!scan || value >= 0xc0) {
                         int size = read(input, frame) * 256 + read(input, frame);
                         if (size < 2 || frame.size() + size - 2 > FRAME_LIMIT)
